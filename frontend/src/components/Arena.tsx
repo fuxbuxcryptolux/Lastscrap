@@ -188,9 +188,124 @@ function Arena({ state }: Props) {
       {bullets.map((b) => (
         <View
           key={b.id}
-          style={[styles.bullet, { left: b.pos.x - 3, top: b.pos.y - 3 }]}
+          style={[
+            styles.bullet,
+            {
+              left: b.pos.x - 3,
+              top: b.pos.y - 3,
+              backgroundColor:
+                b.weapon === "lrg" ? "#39FF14" :
+                b.weapon === "laser" ? "#FF2A95" :
+                b.weapon === "launcher" || b.weapon === "rpg" ? "#F39C12" :
+                "#FFEFA8",
+              width: b.aoeRadius > 0 ? 9 : 6,
+              height: b.aoeRadius > 0 ? 9 : 6,
+              borderRadius: b.aoeRadius > 0 ? 5 : 3,
+            },
+          ]}
         />
       ))}
+
+      {/* Mines */}
+      {state.mines.map((m) => (
+        <View
+          key={`mine-${m.id}`}
+          style={{
+            position: "absolute",
+            left: m.pos.x - 9,
+            top: m.pos.y - 9,
+            width: 18, height: 18, borderRadius: 9,
+            backgroundColor: m.armTime > 0 ? "rgba(255,42,42,0.4)" : "#FF2A2A",
+            borderWidth: 2,
+            borderColor: "#FF8800",
+          }}
+        />
+      ))}
+
+      {/* Grenades / Sticky */}
+      {state.grenades.map((g) => (
+        <View
+          key={`gren-${g.id}`}
+          style={{
+            position: "absolute",
+            left: g.pos.x - 6,
+            top: g.pos.y - 6,
+            width: 12, height: 12, borderRadius: 6,
+            backgroundColor: g.type === "sticky" ? "#FF8800" : "#39FF14",
+            borderWidth: 1,
+            borderColor: "#080808",
+            opacity: Math.max(0.5, 0.5 + (g.fuse % 0.4) > 0.2 ? 1 : 0.5),
+          }}
+        />
+      ))}
+
+      {/* Turrets */}
+      {state.turrets.map((t) => {
+        const size = t.tier === 3 ? 32 : t.tier === 2 ? 28 : 24;
+        const tierColor = t.tier === 3 ? "#FF2A95" : t.tier === 2 ? "#00FFFF" : "#39FF14";
+        const hpRatio = t.hp / t.maxHp;
+        return (
+          <View key={`tur-${t.id}`}>
+            <View
+              style={{
+                position: "absolute",
+                left: t.pos.x - size / 2,
+                top: t.pos.y - size / 2,
+                width: size, height: size, borderRadius: size / 2,
+                backgroundColor: "rgba(20,18,16,0.85)",
+                borderWidth: 2,
+                borderColor: tierColor,
+                alignItems: "center", justifyContent: "center",
+              }}
+            >
+              <View
+                style={{
+                  position: "absolute",
+                  left: size / 2 - 2,
+                  top: -size * 0.3,
+                  width: 4, height: size * 0.6,
+                  backgroundColor: tierColor,
+                  transform: [{ rotate: `${t.facing + Math.PI / 2}rad` }],
+                  transformOrigin: `2px ${size * 0.8}px`,
+                }}
+              />
+            </View>
+            {hpRatio < 1 && (
+              <View
+                style={{
+                  position: "absolute",
+                  left: t.pos.x - 14,
+                  top: t.pos.y - size / 2 - 8,
+                  width: 28, height: 3,
+                  backgroundColor: "rgba(255,42,42,0.2)",
+                }}
+              >
+                <View style={{ width: `${hpRatio * 100}%`, height: "100%", backgroundColor: tierColor }} />
+              </View>
+            )}
+          </View>
+        );
+      })}
+
+      {/* Explosions */}
+      {state.explosions.map((e) => {
+        const t = e.ttl / e.maxTtl; // 1 -> 0
+        const expand = (1 - t);
+        const sz = e.radius * 2 * (0.4 + expand * 0.8);
+        return (
+          <View
+            key={`exp-${e.id}`}
+            style={{
+              position: "absolute",
+              left: e.pos.x - sz / 2,
+              top: e.pos.y - sz / 2,
+              width: sz, height: sz, borderRadius: sz / 2,
+              backgroundColor: e.color,
+              opacity: t * 0.7,
+            }}
+          />
+        );
+      })}
 
       {/* Player hero sprite */}
       <View

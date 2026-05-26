@@ -12,6 +12,7 @@ import Arena from "@/src/components/Arena";
 import HUD from "@/src/components/HUD";
 import Joystick from "@/src/components/Joystick";
 import FireButton from "@/src/components/FireButton";
+import DeployBar from "@/src/components/DeployBar";
 import UpgradeShop from "@/src/components/UpgradeShop";
 import {
   GameOverOverlay,
@@ -21,9 +22,12 @@ import {
 import {
   GameState,
   createState,
+  deployThrowable,
+  deployTurret,
   startWave,
   tick,
 } from "@/src/game/engine";
+import type { ThrowableType, TurretTier } from "@/src/game/weapons";
 import { storage } from "@/src/utils/storage";
 import { BEST_KEY } from "@/src/game/storage";
 
@@ -166,6 +170,18 @@ export default function GameScreen() {
     s.fireHeld = false;
   }, []);
 
+  const onThrow = useCallback((t: ThrowableType) => {
+    const s = stateRef.current;
+    if (!s) return;
+    if (deployThrowable(s, t)) forceTick();
+  }, [forceTick]);
+
+  const onTurret = useCallback((tier: TurretTier) => {
+    const s = stateRef.current;
+    if (!s) return;
+    if (deployTurret(s, tier)) forceTick();
+  }, [forceTick]);
+
   const handlePause = () => {
     const s = stateRef.current;
     if (!s) return;
@@ -206,6 +222,9 @@ export default function GameScreen() {
 
       <SafeAreaView style={StyleSheet.absoluteFill} pointerEvents="box-none">
         {s && <HUD state={s} onPause={handlePause} />}
+        {s && s.status === "playing" && (
+          <DeployBar state={s} onThrow={onThrow} onTurret={onTurret} />
+        )}
 
         {/* Joystick bottom-left */}
         <View
