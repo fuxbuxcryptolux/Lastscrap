@@ -46,9 +46,15 @@ Phase 2 (requested mid-build): a **scan & validate** game mechanic — players p
 - ✅ Backend /api/quick/extract (kind=item|store); verified with the user's real Walmart cart + store screenshots (Degree $8.97; #1290 Wilkesboro). Non-product images return empty, no 500.
 - ✅ Verified: backend pytest 4/4, full frontend flow (iteration_4). 5 tabs: Create/Quick/Scan/Loot/Drafts.
 
+## Implemented — Phase 4: Registered Loot loop (2026-07-19)
+- ✅ /api/registry (POST upsert by normalized TC#, GET list, DELETE clear); crafted receipts auto-register their TC#.
+- ✅ Auto-register on Quick Make generate and on Create editor Save (gallery/draft).
+- ✅ /api/scan matches scanned TC# against registry → boosts every item to RARE+ and adds +100 bonus; result flagged `registered`.
+- ✅ Scan result shows a "REGISTERED LOOT · RARITY BOOSTED" banner. Verified backend 6/6 + frontend wiring (iteration_5). Full loop: craft → register → scan → guaranteed rare.
+
 ## Backlog
-- **P1**: Let users save their own custom stores; share/export sheet; scan-history detail; sell/convert loot to currency.
-- **P2**: Randomizer; multi-select delete; leaderboard; LLM timeout + image-size cap; migrate pointerEvents prop to style; move logger init above routes.
+- **P1**: Save custom user stores; share/export sheet; scan-history detail; sell/convert loot to currency.
+- **P2**: Randomizer; multi-select delete; leaderboard/streaks; LLM timeout + image-size cap; React 19 element.ref dep warning.
 
 ## Next Tasks
 1. P1 items above (custom saved stores, share/export).

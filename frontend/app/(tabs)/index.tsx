@@ -122,7 +122,7 @@ export default function CreateScreen() {
   return (
     <View style={styles.root}>
       {/* Hidden capture layer (rendered behind opaque UI) */}
-      <View style={styles.captureLayer} pointerEvents="none">
+      <View style={styles.captureLayer}>
         <View ref={captureViewRef} collapsable={false} style={styles.captureInner}>
           <ReceiptCanvas config={config} realistic={realistic} />
         </View>
@@ -490,12 +490,7 @@ export default function CreateScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
-  captureLayer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    zIndex: -1,
-  },
+  captureLayer: { position: 'absolute', top: 0, left: 0, zIndex: -1, pointerEvents: 'none' },
   captureInner: { backgroundColor: 'transparent' },
   header: {
     backgroundColor: colors.surface,

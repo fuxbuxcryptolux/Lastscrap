@@ -316,7 +316,7 @@ export default function QuickScreen() {
   if (config) {
     return (
       <View style={styles.root}>
-        <View style={styles.captureLayer} pointerEvents="none">
+        <View style={styles.captureLayer}>
           <View ref={captureViewRef} collapsable={false} style={{ backgroundColor: 'transparent' }}>
             <ReceiptCanvas config={config} realistic={realistic} />
           </View>
@@ -592,7 +592,7 @@ function renderPermModal(visible: boolean, setVisible: (v: boolean) => void) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
   formBg: { flex: 1, backgroundColor: colors.surface },
-  captureLayer: { position: 'absolute', top: 0, left: 0, zIndex: -1 },
+  captureLayer: { position: 'absolute', top: 0, left: 0, zIndex: -1, pointerEvents: 'none' },
   header: {
     backgroundColor: colors.surface,
     borderBottomWidth: 2,

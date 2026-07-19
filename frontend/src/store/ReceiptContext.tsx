@@ -181,7 +181,6 @@ export function ReceiptProvider({ children }: { children: React.ReactNode }) {
       {children}
       {toast && (
         <Animated.View
-          pointerEvents="none"
           style={[
             styles.toast,
             {
@@ -209,6 +208,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.borderStrong,
     zIndex: 1000,
+    pointerEvents: 'none',
   },
   toastText: {
     color: colors.onSurfaceInverse,
