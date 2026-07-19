@@ -38,14 +38,16 @@ Phase 2 (requested mid-build): a **scan & validate** game mechanic — players p
 - ✅ Tabs navigation, toast system.
 
 ## Backlog
-- **P0 (Phase 2 — next)**: Scan & validate mechanic.
-  - Camera capture (expo-camera) with contextual permission flow.
-  - OCR/vision extraction (needs a vision model — GPT-4o / Gemini via Emergent LLM key, backend endpoint).
-  - "Valid loot" DB: register generated receipts (by TC#/barcode) as valid loot; scanner matches extracted TC# -> reward + rarity.
-  - Player rewards/inventory + satisfying scan animation/feedback.
-- **P1**: More presets (grocery, pharmacy, fast food); custom logo upload; export share sheet.
-- **P2**: Randomizer (auto-generate plausible receipt data); multi-select delete in drafts.
+- **P1**: More presets; custom logo upload; export/share sheet; scan history screen with per-scan detail; sell/convert loot to currency.
+- **P2**: Receipt data randomizer; multi-select delete in drafts; leaderboard; LLM timeout + image-size cap on /api/scan (non-blocking hardening).
+
+## Implemented — Phase 2 (2026-07-19)
+- ✅ Scan tab: take photo (native) or upload image; contextual camera/photo permissions + settings-redirect modal.
+- ✅ Backend /api/scan: OpenAI **gpt-4o** vision OCR (Emergent LLM key) extracts store, TC#, and line items; each item = loot with rarity (by price) + points; stored in Mongo. Non-receipt images return valid=false (no 500).
+- ✅ /api/inventory aggregation (total points, rarity counts, unique items) + /api/scans history + DELETE reset.
+- ✅ Loot tab: total-points hero, rarity bar, collection list with rarity badges + counts; empty state.
+- ✅ Verified: backend pytest 6/6, frontend full scan→loot flow (iteration_3).
 
 ## Next Tasks
-1. Confirm Phase 2 vision/OCR model choice with user, then run integration_expert.
-2. Build camera scan screen + backend OCR + validate endpoint + loot registry.
+1. (Optional) Link generated receipts to a "registered loot" table so a specific generated TC# can be flagged rare/special on scan.
+2. P1 items above (share/export, sell loot, scan history detail).
