@@ -1,0 +1,60 @@
+{
+  "summary": "Backend CRUD for /api/receipts is fully functional (9/9 pytest passing) — id is a UUID, _id never leaked, list is newest-first, GET/PUT/DELETE 404s work. Frontend editor works well: store-name typing updates receipt-canvas live, all four preset chips (walmart/target/shell/diner) reload defaults into form + preview, add-item-button appends, item-remove-0 deletes, item-name-0/item-price-0 reflect in canvas, auto-totals-switch correctly flips SUBTOTAL/TOTAL between editable and readOnly, mode-clean/mode-realistic toggle the paper look, and preview-handle drag (mouse-down + step-move up 600px + mouse-up) expands the @gorhom/bottom-sheet to reveal save-gallery-button and save-draft-button. Tab navigation (tab-index <-> tab-drafts) works, and the Drafts empty state is shown correctly. CRITICAL BUG: SAVE AS DRAFT is broken on web — clicking save-draft-button shows toast 'Could not save draft' and NO /api/receipts POST is ever fired. Root cause is captureRef() from react-native-view-shot throwing on web (either because the captureViewRef sits in a zIndex:-1 hidden capture layer, or because react-native-view-shot has limited web support). Because thumbnail generation throws before the fetch, the whole draft-save chain fails on web preview. Because of this, draft-0 / draft-delete-0 in the Drafts tab could not be exercised end-to-end via the UI (they were exercised via direct backend calls in pytest instead).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "save-draft-button (app/(tabs)/index.tsx handleSaveDraft)",
+        "issue": "captureRef(captureViewRef, {result:'base64'}) throws on web (react-native-view-shot / hidden zIndex:-1 layer). The try/catch swallows the real error and shows 'Could not save draft'. No POST /api/receipts is fired at all. Wrap captureRef in its own try/catch and fall back to thumbnail=undefined (backend already accepts optional thumbnail) so the draft still saves on web. Reference: /app/frontend/app/(tabs)/index.tsx:90-113",
+        "testID": "save-draft-button",
+        "priority": "CRITICAL"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Save Draft -> Drafts tab -> tap draft-0 -> draft-delete-0",
+        "issue": "End-to-end draft flow cannot be verified on web because save-draft-button never reaches the backend (see ui_bugs). Backend CRUD itself works (verified with pytest). Once thumbnail capture is made resilient, draft-0 / draft-delete-0 should light up.",
+        "affected_testIDs": ["save-draft-button", "draft-0", "draft-delete-0", "app-toast"]
+      }
+    ],
+    "design_issues": [],
+    "react_native_issues": [
+      {
+        "component": "console warnings",
+        "issue": "React 19 warning 'Accessing element.ref was removed in React 19' + 'Invalid DOM property transform-origin' + 'props.pointerEvents is deprecated' + 'useNativeDriver is not supported' — all non-blocking on web preview but should be cleaned up. Reference: /app/frontend/src/store/ReceiptContext.tsx (uses pointerEvents prop + useNativeDriver on toast Animated)."
+      }
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_receipts.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "FIX (CRITICAL): In app/(tabs)/index.tsx handleSaveDraft, isolate captureRef in its own try/catch so a web capture failure does NOT abort the API call — fall back to `thumbnail = undefined` (or a placeholder) and still POST the draft. Consider gating captureRef with Platform.OS !== 'web' or using a web fallback such as html-to-image, since react-native-view-shot is unreliable on web.",
+    "Verify SAVE TO GALLERY button remains a no-op on web (expected per agent note — expo-media-library is native-only).",
+    "Clean up React 19 / RN-Web warnings: move pointerEvents into style, and drop useNativeDriver:true on the toast Animated.timing calls (or gate it by Platform)."
+  ],
+  "critical_code_review_comments": [
+    "app/(tabs)/index.tsx handleSaveDraft mixes two independent operations (screenshot capture + API POST) inside one try/catch — a failure of the first silently kills the second and hides the real error. Split them and log the caught error.",
+    "src/api.ts throws a generic 'saveDraft failed: <status>' with no body — good enough for now, but consider surfacing the response body to make future debugging easier.",
+    "Server-side ReceiptDraftCreate.config is `Dict[str, Any]` with no schema — acceptable for a draft store but means totally malformed clients can persist junk. Fine for MVP.",
+    "captureLayer uses zIndex:-1 + pointerEvents='none' — this is a common cause of view-shot failures on web because the node may be treated as non-renderable. Consider rendering off-screen (position:absolute, left:-9999) instead."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_receipts.py (new)",
+    "/app/test_reports/pytest/pytest_results.xml (generated)",
+    "/app/test_reports/iteration_1.json (new)"
+  ],
+  "success_rate": {
+    "backend": "100%",
+    "frontend": "~85% (all editor / preset / items / totals / mode / drag-to-expand / navigation flows PASS; save-draft -> drafts round-trip FAILS on web)"
+  },
+  "seed_data_creation": "Pytest created and cleaned up TEST_ prefixed receipts via /api/receipts. No leftover data.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "After main agent patches handleSaveDraft to tolerate captureRef failures on web, re-run: (1) tap save-draft-button, expect POST /api/receipts + app-toast 'Draft saved', (2) tab-drafts should list the new draft-0, (3) tap draft-0 to load config into editor (toast 'Draft loaded into editor'), (4) draft-delete-0 removes it. Backend suite at /app/backend/tests/test_receipts.py can be reused as-is.",
+  "rca_of_issue": "Bug: SAVE AS DRAFT does nothing on web. Repro: open web preview -> drag preview-handle up to expand sheet -> tap save-draft-button -> toast 'Could not save draft' appears and no /api/receipts POST is fired. RCA: handleSaveDraft calls `await captureRef(captureViewRef, { format:'png', quality:0.4, result:'base64' })` first. On web preview, react-native-view-shot throws (the target View lives in a zIndex:-1 pointerEvents:none capture layer which web treats as non-capturable). The single surrounding try/catch turns any throw into the generic 'Could not save draft' toast, so the subsequent saveDraft() fetch is never reached. Mitigation: split screenshot capture from the POST (independent try/catch), and on catch, POST with `thumbnail: undefined` — the backend already declares thumbnail as Optional[str] so the draft persists without a preview image."
+}
