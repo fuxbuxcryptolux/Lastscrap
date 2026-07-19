@@ -30,6 +30,7 @@ interface ReceiptContextValue {
   removeTax: (key: string) => void;
   applyPreset: (id: string) => void;
   loadDraft: (draft: Draft) => void;
+  loadConfig: (config: ReceiptConfig, presetId?: string) => void;
   showToast: (message: string, type?: ToastType) => void;
 }
 
@@ -124,6 +125,14 @@ export function ReceiptProvider({ children }: { children: React.ReactNode }) {
     setPresetId(draft.preset_id);
   }, []);
 
+  const loadConfig = useCallback(
+    (cfg: ReceiptConfig, pid?: string) => {
+      setConfig(cfg);
+      setPresetId(pid ?? cfg.presetId ?? 'custom');
+    },
+    [],
+  );
+
   const value = useMemo(
     () => ({
       config,
@@ -139,6 +148,7 @@ export function ReceiptProvider({ children }: { children: React.ReactNode }) {
       removeTax,
       applyPreset,
       loadDraft,
+      loadConfig,
       showToast,
     }),
     [
@@ -154,6 +164,7 @@ export function ReceiptProvider({ children }: { children: React.ReactNode }) {
       removeTax,
       applyPreset,
       loadDraft,
+      loadConfig,
       showToast,
     ],
   );

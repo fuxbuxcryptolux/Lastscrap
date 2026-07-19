@@ -276,6 +276,130 @@ async def clear_scans():
     return {"success": True}
 
 
+# ---------------- Quick Make: item / store photo extraction ----------------
+class ExtractRequest(BaseModel):
+    image_base64: str
+    kind: str  # 'item' | 'store'
+
+
+async def _vision_json(image_base64: str, system: str, prompt: str) -> dict:
+    api_key = os.environ.get("EMERGENT_LLM_KEY")
+    if not api_key:
+        raise HTTPException(status_code=500, detail="LLM key not configured")
+    chat = LlmChat(
+        api_key=api_key,
+        session_id=str(uuid.uuid4()),
+        system_message=system,
+    ).with_model("openai", "gpt-4o")
+    image = ImageContent(image_base64=image_base64)
+    resp = await chat.send_message(UserMessage(text=prompt, file_contents=[image]))
+    return _parse_json(resp)
+
+
+def _image_tiles(b64: str) -> list:
+    return [b64]
+
+
+@api_router.post("/quick/extract")
+async def quick_extract(payload: ExtractRequest):
+    b64 = payload.image_base64 or ""
+    if "," in b64 and b64.strip().startswith("data:"):
+        b64 = b64.split(",", 1)[1]
+
+    kind = (payload.kind or "item").lower()
+    tiles = [b64]
+
+    if kind == "store":
+        system = (
+            "You read screenshots/photos of retail store info pages and return "
+            "STRICT JSON only, no markdown."
+        )
+        prompt = (
+            "Extract store details from this image (it may be a partial crop). "
+            "Return ONLY JSON with keys: store_name (string, brand only e.g. "
+            "'Walmart'), store_number (string, digits only if shown), address "
+            "(string, street line), city (string), state (string, 2-letter), zip "
+            "(string), phone (string), manager (string, empty if not shown). Use "
+            "empty strings for anything not visible in this crop."
+        )
+        merged = {
+            "store_name": "",
+            "store_number": "",
+            "address": "",
+            "city": "",
+            "state": "",
+            "zip": "",
+            "phone": "",
+            "manager": "",
+        }
+        try:
+            for t in tiles:
+                data = await _vision_json(t, system, prompt)
+                for k in merged:
+                    if not merged[k] and str(data.get(k, "")).strip():
+                        merged[k] = str(data.get(k, "")).strip()
+                if all(merged[k] for k in ("store_number", "address", "phone")):
+                    break
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.exception("store extract failed")
+            raise HTTPException(status_code=502, detail=f"OCR failed: {e}")
+        return merged
+
+    # default: item(s)
+    system = (
+        "You read photos/screenshots of shopping carts or product pages and "
+        "return STRICT JSON only, no markdown."
+    )
+    prompt = (
+        "Extract the purchasable product(s) shown in this image (it may be a "
+        "partial crop). Return ONLY JSON with key items: an array of objects, "
+        "each with name (string), price (number, the per-unit price in dollars), "
+        "quantity (integer, default 1), unit_price (string, e.g. '3.09/oz' if "
+        "shown else ''), upc (string, digits if shown else ''). Ignore "
+        "shipping/fees/subtotals/totals. If nothing is found, return items as an "
+        "empty array."
+    )
+    items = []
+    seen = set()
+    try:
+        for t in tiles:
+            data = await _vision_json(t, system, prompt)
+            for it in data.get("items") or []:
+                name = str(it.get("name", "")).strip()
+                if not name:
+                    continue
+                key = name.lower()
+                if key in seen:
+                    continue
+                seen.add(key)
+                try:
+                    price = float(it.get("price") or 0)
+                except (TypeError, ValueError):
+                    price = 0.0
+                try:
+                    qty = int(it.get("quantity") or 1)
+                except (TypeError, ValueError):
+                    qty = 1
+                items.append(
+                    {
+                        "name": name,
+                        "price": round(price, 2),
+                        "quantity": max(1, qty),
+                        "unit_price": str(it.get("unit_price", "")).strip(),
+                        "upc": str(it.get("upc", "")).strip(),
+                    }
+                )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("item extract failed")
+        raise HTTPException(status_code=502, detail=f"OCR failed: {e}")
+
+    return {"items": items}
+
+
 # Include the router in the main app
 app.include_router(api_router)
 

@@ -75,3 +75,43 @@ export async function getInventory(): Promise<Inventory> {
   if (!r.ok) throw new Error(`inventory failed: ${r.status}`);
   return r.json();
 }
+
+export interface ExtractedItem {
+  name: string;
+  price: number;
+  quantity: number;
+  unit_price: string;
+  upc: string;
+}
+
+export async function quickExtractItems(imageBase64: string): Promise<ExtractedItem[]> {
+  const r = await fetch(`${API}/quick/extract`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image_base64: imageBase64, kind: 'item' }),
+  });
+  if (!r.ok) throw new Error(`item extract failed: ${r.status}`);
+  const data = await r.json();
+  return data.items ?? [];
+}
+
+export interface ExtractedStore {
+  store_name: string;
+  store_number: string;
+  address: string;
+  city: string;
+  state: string;
+  zip: string;
+  phone: string;
+  manager: string;
+}
+
+export async function quickExtractStore(imageBase64: string): Promise<ExtractedStore> {
+  const r = await fetch(`${API}/quick/extract`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image_base64: imageBase64, kind: 'store' }),
+  });
+  if (!r.ok) throw new Error(`store extract failed: ${r.status}`);
+  return r.json();
+}
