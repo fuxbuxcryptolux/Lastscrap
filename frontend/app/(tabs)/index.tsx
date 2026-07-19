@@ -18,7 +18,7 @@ import * as Haptics from 'expo-haptics';
 import { useReceipt } from '@/src/store/ReceiptContext';
 import { PRESETS } from '@/src/presets';
 import { resolveDisplay } from '@/src/receiptUtils';
-import { saveDraft } from '@/src/api';
+import { saveDraft, registerLoot, registryFromConfig } from '@/src/api';
 import { colors, fonts, spacing } from '@/src/theme';
 import { Field } from '@/src/components/Field';
 import { Section } from '@/src/components/Section';
@@ -78,6 +78,7 @@ export default function CreateScreen() {
         quality: 1,
       });
       await MediaLibrary.saveToLibraryAsync(uri);
+      registerLoot(registryFromConfig(config)).catch(() => {});
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       showToast('Receipt saved to gallery', 'success');
     } catch (e) {
@@ -108,6 +109,7 @@ export default function CreateScreen() {
         thumbnail,
         realistic,
       });
+      registerLoot(registryFromConfig(config)).catch(() => {});
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       showToast('Draft saved', 'success');
     } catch (e) {

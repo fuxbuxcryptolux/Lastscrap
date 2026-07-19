@@ -190,6 +190,19 @@ export default function ScanScreen() {
                 <Text style={styles.lootHeading}>
                   LOOT COLLECTED · {result.loot_count}
                 </Text>
+                {result.registered && (
+                  <View style={styles.regBanner} testID="registered-banner">
+                    <MaterialCommunityIcons
+                      name="star-four-points"
+                      size={16}
+                      color={colors.onSurface}
+                    />
+                    <Text style={styles.regBannerText}>
+                      REGISTERED LOOT · RARITY BOOSTED
+                      {result.bonus_points ? ` · +${result.bonus_points} BONUS` : ''}
+                    </Text>
+                  </View>
+                )}
                 {result.items.map((it, i) => {
                   const rs = rarityStyle(it.rarity);
                   return (
@@ -397,6 +410,24 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     color: colors.muted,
     marginBottom: spacing.sm,
+  },
+  regBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.warning,
+    borderWidth: 2,
+    borderColor: colors.borderStrong,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.md,
+  },
+  regBannerText: {
+    fontFamily: fonts.monoBold,
+    fontSize: 10,
+    letterSpacing: 1,
+    color: colors.onSurface,
+    flex: 1,
   },
   lootRow: {
     flexDirection: 'row',

@@ -48,6 +48,8 @@ export interface ScanResult {
   loot_count: number;
   total_points: number;
   valid: boolean;
+  registered?: boolean;
+  bonus_points?: number;
   created_at: string;
 }
 
@@ -114,4 +116,38 @@ export async function quickExtractStore(imageBase64: string): Promise<ExtractedS
   });
   if (!r.ok) throw new Error(`store extract failed: ${r.status}`);
   return r.json();
+}
+
+export interface RegisterLootPayload {
+  tc_number: string;
+  barcode_value: string;
+  store_name: string;
+  items: { name: string; price: number }[];
+}
+
+export async function registerLoot(payload: RegisterLootPayload): Promise<void> {
+  const r = await fetch(`${API}/registry`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!r.ok) throw new Error(`registerLoot failed: ${r.status}`);
+}
+
+// Build a registry payload from a full receipt config.
+export function registryFromConfig(config: {
+  tcNumber: string;
+  barcodeValue: string;
+  storeName: string;
+  items: { name: string; price: string }[];
+}): RegisterLootPayload {
+  return {
+    tc_number: config.tcNumber,
+    barcode_value: config.barcodeValue,
+    store_name: config.storeName,
+    items: config.items.map((i) => ({
+      name: i.name,
+      price: parseFloat(i.price) || 0,
+    })),
+  };
 }

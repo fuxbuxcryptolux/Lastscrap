@@ -221,8 +221,33 @@ async def scan_receipt(payload: ScanRequest):
         "loot_count": len(loot),
         "total_points": total_points,
         "valid": len(loot) > 0,
+        "registered": False,
+        "bonus_points": 0,
         "created_at": now_iso(),
     }
+
+    # Registered-loot check: if the scanned TC# matches a crafted receipt,
+    # every item drops as guaranteed Rare+ with a bonus.
+    scan_key = _tc_norm(result["tc_number"])
+    if scan_key and loot:
+        reg = await db.loot_registry.find_one({"tc_key": scan_key})
+        if reg:
+            rare_rank = RARITY_LADDER.index("RARE")
+            regenerated = 0
+            for l in loot:
+                rank = (
+                    RARITY_LADDER.index(l["rarity"])
+                    if l["rarity"] in RARITY_LADDER
+                    else 0
+                )
+                rank = max(rank, rare_rank)
+                l["rarity"] = RARITY_LADDER[rank]
+                l["points"] = RARITY_POINTS[l["rarity"]]
+                regenerated += l["points"]
+            result["registered"] = True
+            result["bonus_points"] = 100
+            result["total_points"] = regenerated + 100
+
     await db.scans.insert_one(dict(result))
     return result
 
@@ -273,6 +298,54 @@ async def get_inventory():
 @api_router.delete("/scans")
 async def clear_scans():
     await db.scans.delete_many({})
+    return {"success": True}
+
+
+# ---------------- Registered Loot (Phase 4) ----------------
+RARITY_LADDER = ["COMMON", "UNCOMMON", "RARE", "LEGENDARY"]
+RARITY_POINTS = {"COMMON": 10, "UNCOMMON": 20, "RARE": 50, "LEGENDARY": 100}
+
+
+def _tc_norm(s: str) -> str:
+    return re.sub(r"[^A-Za-z0-9]", "", s or "").upper()
+
+
+class RegistryCreate(BaseModel):
+    tc_number: str = ""
+    barcode_value: str = ""
+    store_name: str = ""
+    items: List[Dict[str, Any]] = []
+
+
+@api_router.post("/registry")
+async def register_loot(payload: RegistryCreate):
+    key = _tc_norm(payload.tc_number) or _tc_norm(payload.barcode_value)
+    if not key:
+        raise HTTPException(status_code=400, detail="tc_number or barcode required")
+    entry = {
+        "id": str(uuid.uuid4()),
+        "tc_key": key,
+        "tc_number": payload.tc_number,
+        "barcode_value": payload.barcode_value,
+        "store_name": payload.store_name,
+        "items": payload.items,
+        "created_at": now_iso(),
+    }
+    await db.loot_registry.update_one(
+        {"tc_key": key}, {"$set": entry}, upsert=True
+    )
+    return entry
+
+
+@api_router.get("/registry")
+async def list_registry():
+    docs = await db.loot_registry.find().sort("created_at", -1).to_list(500)
+    return [_clean(d) for d in docs]
+
+
+@api_router.delete("/registry")
+async def clear_registry():
+    await db.loot_registry.delete_many({})
     return {"success": True}
 
 

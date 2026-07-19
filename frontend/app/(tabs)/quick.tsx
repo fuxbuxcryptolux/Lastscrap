@@ -23,6 +23,8 @@ import { useReceipt } from '@/src/store/ReceiptContext';
 import {
   quickExtractItems,
   quickExtractStore,
+  registerLoot,
+  registryFromConfig,
   saveDraft,
 } from '@/src/api';
 import {
@@ -234,8 +236,13 @@ export default function QuickScreen() {
       time,
       presetId: 'quick',
     };
-    setConfig(buildQuickReceipt(opts));
+    const cfg = buildQuickReceipt(opts);
+    setConfig(cfg);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    // Register this receipt's TC# as scannable loot (fire-and-forget).
+    registerLoot(registryFromConfig(cfg))
+      .then(() => showToast('Registered as scannable loot', 'success'))
+      .catch(() => {});
   }
 
   async function ensureMediaPermission(): Promise<boolean> {

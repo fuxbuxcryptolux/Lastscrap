@@ -1,0 +1,37 @@
+{
+  "summary": "Phase 4 'Registered Loot' loop verified end-to-end. 6/6 backend tests pass (registry CRUD + upsert + 400 + registered/non-registered scan). Frontend Quick Make auto-registers the generated receipt's TC# on generate-receipt-button press (verified new /api/registry entry appears with the generated TC# and Walmart store). Save-as-Draft correctly upserts the same TC# (no duplicate). Scan-result registered-banner (testID) is wired to render when result.registered is true.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "quick.tsx / scan.tsx", "issue": "React 19 warning: `props.pointerEvents is deprecated. Use style.pointerEvents.` Reference: /app/frontend/app/(tabs)/quick.tsx (captureLayer View uses pointerEvents='none' prop). Migrate to style={{pointerEvents:'none'}}."},
+      {"component": "expo-image / ReceiptCanvas", "issue": "React 19 warning: `Invalid DOM property transform-origin. Did you mean transformOrigin?` — some style key is emitted with a dash instead of camelCase on web."},
+      {"component": "React 19 ref", "issue": "Warning: `Accessing element.ref was removed in React 19. ref is now a regular prop.` Likely coming from a library forwarding ref via element.ref. Non-blocking but should be tracked for future RN/Expo upgrade."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_registry.py",
+    "/app/test_reports/pytest/registry.xml"
+  ],
+  "action_items": [
+    "(Cosmetic) Move `pointerEvents='none'` to `style={{ pointerEvents: 'none' }}` on the hidden capture-layer <View> in /app/frontend/app/(tabs)/quick.tsx and /app/frontend/app/(tabs)/index.tsx to silence React 19 deprecation warning.",
+    "(Cosmetic) Track down `transform-origin` -> `transformOrigin` in any web-emitted style (likely inside ReceiptCanvas or a barcode component).",
+    "No functional fixes needed for Phase 4 — all specified behavior works as intended."
+  ],
+  "critical_code_review_comments": [
+    "server.py _tc_norm normalization is consistent between /api/registry write and /api/scan match (regex [^A-Za-z0-9] + upper) — spacing/dashes/case are correctly ignored.",
+    "Registry upsert uses tc_key as unique document key with $set upsert=true — no duplicates possible.",
+    "Registered scan correctly bumps every item to at least RARE, resets points via RARITY_POINTS, and reports total_points = sum(items.points) + 100 — verified numerically in test."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_registry.py (created)"
+  ],
+  "success_rate": { "backend": "100% (6/6)", "frontend": "100% (all wired paths verified via network side-effects)" },
+  "seed_data_creation": "Reused /app/backend/tests/receipt.png + receipt_b64.txt (TC# 1234-5678-9012-3456-7890). All registry/scans/receipts test data cleaned up via DELETE /api/registry, DELETE /api/scans, DELETE /api/receipts/{id}.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Phase 4 registered-loot loop is complete and stable. Reuse /app/backend/tests/test_registry.py for regression. The synthetic receipt PNG in /app/backend/tests/receipt.png has TC# 1234-5678-9012-3456-7890 (normalized 12345678901234567890) — register that TC# first if you want to force a REGISTERED result.",
+  "rca_of_issue": "N/A — no bugs found for Phase 4."
+}
