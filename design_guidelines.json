@@ -1,0 +1,117 @@
+{
+  "app_name": "ThermalGen",
+  "personality": "5 Brutalist Mobile",
+  "personality_one_liner": "A raw, function-first creative utility treating the interface as a structural poster system to let the monospace thermal aesthetic shine.",
+  "color": {
+    "surface": "#FFFFFF",
+    "onSurface": "#09090B",
+    "surfaceSecondary": "#F4F4F5",
+    "onSurfaceSecondary": "#18181B",
+    "surfaceTertiary": "#E4E4E7",
+    "onSurfaceTertiary": "#27272A",
+    "surfaceInverse": "#09090B",
+    "onSurfaceInverse": "#FFFFFF",
+    "brand": "#EF4444",
+    "brandPrimary": "#EF4444",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#FCA5A5",
+    "onBrandSecondary": "#7F1D1D",
+    "brandTertiary": "#FEE2E2",
+    "onBrandTertiary": "#991B1B",
+    "success": "#22C55E",
+    "onSuccess": "#FFFFFF",
+    "warning": "#EAB308",
+    "onWarning": "#FFFFFF",
+    "error": "#EF4444",
+    "onError": "#FFFFFF",
+    "info": "#78716C",
+    "onInfo": "#FFFFFF",
+    "border": "#E4E4E7",
+    "borderStrong": "#09090B",
+    "divider": "#D4D4D8"
+  },
+  "typography": {
+    "displayFontFamily": "SpaceGrotesk-Medium",
+    "textFontFamily": "SpaceGrotesk-Regular",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Use rigid grids, edge-to-edge sections, and exposed spacing systems. Avoid soft cards.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 0,
+    "md": 0,
+    "lg": 0,
+    "pill": 0
+  },
+  "shadow_tier": "0",
+  "navigation": "bottom_tabs",
+  "icon_set": "Phosphor",
+  "glassmorphism": {
+    "enabled": false,
+    "do's": [],
+    "dont's": [
+      "Do not use blur or glassmorphism in Brutalist personality."
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Create (Editor)",
+      "purpose": "Configure all fields of the receipt and toggle presets.",
+      "states": {
+        "loading": "Centered monospace spinner.",
+        "empty": "N/A - Form always populated with default preset.",
+        "error": "Error message with bold retry button."
+      },
+      "layout": "Top: Horizontal scroll of preset chips (stark rectangles). Body: Massive edge-to-edge form separated by 2pt borderStrong structural lines. Groups: Store Info, Items (dynamic list with add button), Totals, Payment, Barcode. Bottom: A persistent `@gorhom/bottom-sheet` peeking above the tab bar for 'Live Preview'. When dragged up, the sheet expands to show the generated receipt canvas."
+    },
+    {
+      "name": "Drafts",
+      "purpose": "View and reuse previously generated receipts.",
+      "states": {
+        "loading": "Centered monospace spinner.",
+        "empty": "Brutalist text 'NO DRAFTS FOUND' with a primary CTA to create one.",
+        "error": "Error message with bold retry button."
+      },
+      "layout": "2-column rigid grid of generated receipt thumbnails. No margins between columns (just 2pt borders separating them like a poster system)."
+    }
+  ],
+  "images": {
+    "paper_texture_overlay": {
+      "url": "https://images.pexels.com/photos/28380286/pexels-photo-28380286.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "High-resolution image of crumpled white paper for the realistic thermal texture toggle"
+    }
+  },
+  "instructions_to_main_agent": [
+    "CRITICAL: The receipt preview canvas MUST use a monospace font (like JetBrainsMono-Regular, IBMPlexMono-Regular, or Roboto Mono) to mimic thermal print accurately.",
+    "Implement the Bottom Sheet pattern for the 'Live Preview'. The editor form is the main screen, and the preview sheet peeks from the bottom. Users can swipe it up to full screen.",
+    "For the 'Realistic' toggle on the generated receipt, layer the `paper_texture_overlay` image with a blend mode or opacity underneath the monospace text, and apply a subtle noise/grain if possible to simulate thermal print.",
+    "Apply '5 Brutalist Mobile' principles across the core UI: 0 border radius everywhere, 2pt thick borders (borderStrong) for dividing sections and form inputs, no shadows.",
+    "Do NOT use any blue, purple, or indigo colors anywhere in the app. Use the provided red/orange Brutalist accent for interactive states."
+  ]
+}
