@@ -31,3 +31,47 @@ export async function deleteDraft(id: string): Promise<void> {
   const r = await fetch(`${API}/receipts/${id}`, { method: 'DELETE' });
   if (!r.ok) throw new Error(`deleteDraft failed: ${r.status}`);
 }
+
+export interface LootItem {
+  name: string;
+  price: number;
+  rarity: string;
+  points: number;
+}
+
+export interface ScanResult {
+  id: string;
+  store_name: string;
+  tc_number: string;
+  date: string;
+  items: LootItem[];
+  loot_count: number;
+  total_points: number;
+  valid: boolean;
+  created_at: string;
+}
+
+export interface Inventory {
+  total_points: number;
+  total_items: number;
+  total_scans: number;
+  unique_items: number;
+  rarity_counts: Record<string, number>;
+  items: { name: string; count: number; rarity: string; price: number; points: number }[];
+}
+
+export async function scanReceipt(imageBase64: string): Promise<ScanResult> {
+  const r = await fetch(`${API}/scan`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image_base64: imageBase64 }),
+  });
+  if (!r.ok) throw new Error(`scan failed: ${r.status}`);
+  return r.json();
+}
+
+export async function getInventory(): Promise<Inventory> {
+  const r = await fetch(`${API}/inventory`);
+  if (!r.ok) throw new Error(`inventory failed: ${r.status}`);
+  return r.json();
+}

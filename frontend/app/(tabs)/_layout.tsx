@@ -11,6 +11,8 @@ import { colors, fonts, spacing } from '@/src/theme';
 
 const ICONS: Record<string, string> = {
   index: 'receipt',
+  scan: 'camera',
+  loot: 'trophy',
   drafts: 'folder',
 };
 
@@ -71,6 +73,8 @@ export default function TabsLayout() {
       screenOptions={{ headerShown: false }}
     >
       <Tabs.Screen name="index" options={{ title: 'Create' }} />
+      <Tabs.Screen name="scan" options={{ title: 'Scan' }} />
+      <Tabs.Screen name="loot" options={{ title: 'Loot' }} />
       <Tabs.Screen name="drafts" options={{ title: 'Drafts' }} />
     </Tabs>
   );

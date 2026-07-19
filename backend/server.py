@@ -8,7 +8,10 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 from typing import List, Dict, Any, Optional
 import uuid
+import json
+import re
 from datetime import datetime, timezone
+from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
 
 
 ROOT_DIR = Path(__file__).parent
@@ -106,6 +109,170 @@ async def delete_receipt(receipt_id: str):
     res = await db.receipts.delete_one({"id": receipt_id})
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Receipt not found")
+    return {"success": True}
+
+
+# ---------------- Scan & Loot (Phase 2) ----------------
+class ScanRequest(BaseModel):
+    image_base64: str
+
+
+def _rarity_for(price: float):
+    if price >= 15:
+        return ("LEGENDARY", 100)
+    if price >= 5:
+        return ("RARE", 50)
+    if price >= 1:
+        return ("UNCOMMON", 20)
+    return ("COMMON", 10)
+
+
+def _parse_json(text: str) -> dict:
+    """Best-effort extraction of a JSON object from an LLM response."""
+    if not text:
+        return {}
+    cleaned = text.strip()
+    # strip markdown fences
+    cleaned = re.sub(r"^```(?:json)?", "", cleaned).strip()
+    cleaned = re.sub(r"```$", "", cleaned).strip()
+    try:
+        return json.loads(cleaned)
+    except Exception:
+        match = re.search(r"\{.*\}", cleaned, re.DOTALL)
+        if match:
+            try:
+                return json.loads(match.group(0))
+            except Exception:
+                return {}
+    return {}
+
+
+async def _extract_receipt(image_base64: str) -> dict:
+    api_key = os.environ.get("EMERGENT_LLM_KEY")
+    if not api_key:
+        raise HTTPException(status_code=500, detail="LLM key not configured")
+    chat = LlmChat(
+        api_key=api_key,
+        session_id=str(uuid.uuid4()),
+        system_message=(
+            "You are an OCR engine that reads photos of retail receipts and "
+            "returns STRICT JSON only, with no commentary or markdown."
+        ),
+    ).with_model("openai", "gpt-4o")
+
+    prompt = (
+        "Read this receipt image. Return ONLY a JSON object with keys: "
+        "store_name (string), tc_number (string: the transaction code / TC# / "
+        "reference number; empty string if none), date (string; empty if none), "
+        "items (array of objects, each with name (string) and price (number)). "
+        "Only include real purchased line items. Ignore subtotal, tax, total, "
+        "change and payment/card lines. If the image is not a readable receipt, "
+        "return items as an empty array. Respond with JSON only."
+    )
+    image = ImageContent(image_base64=image_base64)
+    resp = await chat.send_message(
+        UserMessage(text=prompt, file_contents=[image])
+    )
+    return _parse_json(resp)
+
+
+@api_router.post("/scan")
+async def scan_receipt(payload: ScanRequest):
+    b64 = payload.image_base64 or ""
+    if "," in b64 and b64.strip().startswith("data:"):
+        b64 = b64.split(",", 1)[1]
+
+    try:
+        data = await _extract_receipt(b64)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("scan extraction failed")
+        raise HTTPException(status_code=502, detail=f"OCR failed: {e}")
+
+    raw_items = data.get("items") or []
+    loot = []
+    total_points = 0
+    for it in raw_items:
+        name = str(it.get("name", "")).strip()
+        if not name:
+            continue
+        try:
+            price = float(it.get("price") or 0)
+        except (TypeError, ValueError):
+            price = 0.0
+        rarity, points = _rarity_for(price)
+        total_points += points
+        loot.append(
+            {
+                "name": name,
+                "price": round(price, 2),
+                "rarity": rarity,
+                "points": points,
+            }
+        )
+
+    result = {
+        "id": str(uuid.uuid4()),
+        "store_name": str(data.get("store_name", "")).strip(),
+        "tc_number": str(data.get("tc_number", "")).strip(),
+        "date": str(data.get("date", "")).strip(),
+        "items": loot,
+        "loot_count": len(loot),
+        "total_points": total_points,
+        "valid": len(loot) > 0,
+        "created_at": now_iso(),
+    }
+    await db.scans.insert_one(dict(result))
+    return result
+
+
+@api_router.get("/scans")
+async def list_scans():
+    docs = await db.scans.find().sort("created_at", -1).to_list(500)
+    return [_clean(d) for d in docs]
+
+
+@api_router.get("/inventory")
+async def get_inventory():
+    docs = await db.scans.find().to_list(1000)
+    agg: Dict[str, Any] = {}
+    total_points = 0
+    total_items = 0
+    rarity_counts = {"COMMON": 0, "UNCOMMON": 0, "RARE": 0, "LEGENDARY": 0}
+    for d in docs:
+        for it in d.get("items", []):
+            name = it.get("name", "")
+            rarity = it.get("rarity", "COMMON")
+            points = int(it.get("points", 0))
+            price = float(it.get("price", 0) or 0)
+            total_points += points
+            total_items += 1
+            if rarity in rarity_counts:
+                rarity_counts[rarity] += 1
+            if name not in agg:
+                agg[name] = {
+                    "name": name,
+                    "count": 0,
+                    "rarity": rarity,
+                    "price": price,
+                    "points": points,
+                }
+            agg[name]["count"] += 1
+    items = sorted(agg.values(), key=lambda x: (-x["points"], x["name"]))
+    return {
+        "total_points": total_points,
+        "total_items": total_items,
+        "total_scans": len(docs),
+        "unique_items": len(agg),
+        "rarity_counts": rarity_counts,
+        "items": items,
+    }
+
+
+@api_router.delete("/scans")
+async def clear_scans():
+    await db.scans.delete_many({})
     return {"success": True}
 
 

@@ -39,3 +39,17 @@ export const fonts = {
 
 export const PAPER_TEXTURE =
   'https://images.pexels.com/photos/28380286/pexels-photo-28380286.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940';
+
+export const RARITY: Record<
+  string,
+  { bg: string; fg: string }
+> = {
+  COMMON: { bg: '#71717A', fg: '#FFFFFF' },
+  UNCOMMON: { bg: '#16A34A', fg: '#FFFFFF' },
+  RARE: { bg: '#EF4444', fg: '#FFFFFF' },
+  LEGENDARY: { bg: '#EAB308', fg: '#09090B' },
+};
+
+export function rarityStyle(rarity: string) {
+  return RARITY[rarity] ?? RARITY.COMMON;
+}

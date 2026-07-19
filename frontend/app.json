@@ -12,7 +12,9 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.emergent.gamereceiptstudio.c53efx",
       "infoPlist": {
-        "NSPhotoLibraryAddUsageDescription": "Save generated receipt images to your photos."
+        "NSPhotoLibraryAddUsageDescription": "Save generated receipt images to your photos.",
+        "NSPhotoLibraryUsageDescription": "Select a receipt photo to scan for loot.",
+        "NSCameraUsageDescription": "Take a photo of a receipt to scan for loot."
       }
     },
     "android": {
@@ -22,7 +24,7 @@
       },
       "edgeToEdgeEnabled": true,
       "package": "com.emergent.gamereceiptstudio.c53efx",
-      "permissions": ["android.permission.WRITE_EXTERNAL_STORAGE"]
+      "permissions": ["android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.CAMERA"]
     },
     "web": {
       "bundler": "metro",
@@ -46,6 +48,13 @@
           "photosPermission": "Save generated receipt images to your photos.",
           "savePhotosPermission": "Save generated receipt images to your photos.",
           "isAccessMediaLocationEnabled": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Select a receipt photo to scan for loot.",
+          "cameraPermission": "Take a photo of a receipt to scan for loot."
         }
       ],
       [
