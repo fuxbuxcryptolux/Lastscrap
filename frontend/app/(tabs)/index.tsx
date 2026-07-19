@@ -91,11 +91,16 @@ export default function CreateScreen() {
     if (savingDraft) return;
     setSavingDraft(true);
     try {
-      const thumbnail = await captureRef(captureViewRef, {
-        format: 'png',
-        quality: 0.4,
-        result: 'base64',
-      });
+      let thumbnail: string | undefined;
+      try {
+        thumbnail = await captureRef(captureViewRef, {
+          format: 'png',
+          quality: 0.4,
+          result: 'base64',
+        });
+      } catch {
+        thumbnail = undefined; // capture unsupported (e.g. web) — save without preview
+      }
       await saveDraft({
         name: `${config.storeName} · ${config.date}`,
         preset_id: presetId,

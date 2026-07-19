@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ReceiptConfig, ReceiptItem, TaxLine, Draft } from '@/src/types';
@@ -63,13 +63,13 @@ export function ReceiptProvider({ children }: { children: React.ReactNode }) {
       Animated.timing(toastOpacity, {
         toValue: 1,
         duration: 180,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }).start();
       hideTimer.current = setTimeout(() => {
         Animated.timing(toastOpacity, {
           toValue: 0,
           duration: 200,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }).start(() => setToast(null));
       }, 2400);
     },
