@@ -296,10 +296,6 @@ async def _vision_json(image_base64: str, system: str, prompt: str) -> dict:
     return _parse_json(resp)
 
 
-def _image_tiles(b64: str) -> list:
-    return [b64]
-
-
 @api_router.post("/quick/extract")
 async def quick_extract(payload: ExtractRequest):
     b64 = payload.image_base64 or ""

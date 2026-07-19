@@ -37,17 +37,19 @@ Phase 2 (requested mid-build): a **scan & validate** game mechanic — players p
 - ✅ Save / list / load / delete drafts (backend CRUD, verified via pytest + UI).
 - ✅ Tabs navigation, toast system.
 
-## Backlog
-- **P1**: More presets; custom logo upload; export/share sheet; scan history screen with per-scan detail; sell/convert loot to currency.
-- **P2**: Receipt data randomizer; multi-select delete in drafts; leaderboard; LLM timeout + image-size cap on /api/scan (non-blocking hardening).
+## Implemented — Phase 3: Quick Make (2026-07-19)
+- ✅ Quick tab: upload/photograph an ITEM (cart/product) → gpt-4o OCR auto-fills name/price/quantity; single or multiple items; manual add/edit/remove.
+- ✅ Store selection: curated dropdown (10 real-looking locations incl. Walmart #1290 Wilkesboro) OR upload a STORE photo → gpt-4o auto-fills store#/address/city/state/zip/phone/manager.
+- ✅ Auto-realism (all editable): rotating register IDs (OP#/TE#/TR#), date/time, REF/APPR/network/AID/AAC/terminal/card last-4, TC#, barcode value, random manager.
+- ✅ State-based sales tax (STATE_TAX map) auto-applied; payment method DEBIT/CREDIT/CASH (cash computes change).
+- ✅ Quick result: clean/realistic preview + Save to Gallery + Save Draft + "Edit in full editor" (loads into Create) + Make another.
+- ✅ Backend /api/quick/extract (kind=item|store); verified with the user's real Walmart cart + store screenshots (Degree $8.97; #1290 Wilkesboro). Non-product images return empty, no 500.
+- ✅ Verified: backend pytest 4/4, full frontend flow (iteration_4). 5 tabs: Create/Quick/Scan/Loot/Drafts.
 
-## Implemented — Phase 2 (2026-07-19)
-- ✅ Scan tab: take photo (native) or upload image; contextual camera/photo permissions + settings-redirect modal.
-- ✅ Backend /api/scan: OpenAI **gpt-4o** vision OCR (Emergent LLM key) extracts store, TC#, and line items; each item = loot with rarity (by price) + points; stored in Mongo. Non-receipt images return valid=false (no 500).
-- ✅ /api/inventory aggregation (total points, rarity counts, unique items) + /api/scans history + DELETE reset.
-- ✅ Loot tab: total-points hero, rarity bar, collection list with rarity badges + counts; empty state.
-- ✅ Verified: backend pytest 6/6, frontend full scan→loot flow (iteration_3).
+## Backlog
+- **P1**: Let users save their own custom stores; share/export sheet; scan-history detail; sell/convert loot to currency.
+- **P2**: Randomizer; multi-select delete; leaderboard; LLM timeout + image-size cap; migrate pointerEvents prop to style; move logger init above routes.
 
 ## Next Tasks
-1. (Optional) Link generated receipts to a "registered loot" table so a specific generated TC# can be flagged rare/special on scan.
-2. P1 items above (share/export, sell loot, scan history detail).
+1. P1 items above (custom saved stores, share/export).
+2. Optional: link a generated receipt's TC# to a "registered loot" entry so crafted receipts drop as rare when scanned.
